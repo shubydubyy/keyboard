@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Cosy Keyboard Deluxe - Anti-Stress</title>
+  <style>
+    :root {
+      --bg: #ece3d8;
+      --board-bg: #6d4c41;
+      --board-shadow: #3e2723;
+      --key-bg: #f5f0eb;
+      --key-shadow: #d7ccc8;
+      --key-text: #4e342e;
+      --key-active: #bcaaa4;
+      --panel-bg: #d7ccc8;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      height: 100dvh; /* Adaptatif mobile safari/chrome */
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background-color: var(--bg);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    .title {
+      color: var(--key-text);
+      font-weight: 600;
+      letter-spacing: 2px;
+      margin-bottom: 15px;
+      opacity: 0.85;
+      text-transform: uppercase;
+      font-size: clamp(1rem, 4vw, 1.5rem);
+      text-align: center;
+    }
+
+    /* Panneau de contrôle */
+    .audio-controls {
+      background-color: var(--panel-bg);
+      padding: 10px 20px;
+      border-radius: 16px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.06);
+      max-width: 90vw;
+    }
+
+    .audio-controls label {
+      color: var(--key-text);
+      font-weight: 700;
+      font-size: clamp(0.8rem, 3vw, 1rem);
+    }
+
+    .audio-controls select, .custom-file-btn {
+      background: #fff;
+      border: 2px solid #bcaaa4;
+      color: var(--key-text);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: clamp(0.8rem, 2.5vw, 0.95rem);
+      cursor: pointer;
+      outline: none;
+    }
+
+    .custom-file-input {
+      display: none;
+    }
+
+    /* Clavier Responsive */
+    .keyboard {
+      background-color: var(--board-bg);
+      padding: clamp(12px, 3vw, 30px);
+      border-radius: clamp(16px, 4vw, 28px);
+      box-shadow: 0 clamp(8px, 2vw, 20px) 0 var(--board-shadow), 0 25px 35px rgba(0,0,0,0.2);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(6px, 1.5vw, 12px);
+      width: min(98vw, 900px);
+    }
+
+    .row {
+      display: flex;
+      gap: clamp(4px, 1vw, 10px);
+      justify-content: center;
+      width: 100%;
+    }
+
+    /* Touches fluides */
+    .key {
+      background-color: var(--key-bg);
+      color: var(--key-text);
+      font-weight: 800;
+      height: clamp(45px, 9vh, 75px);
+      flex: 1;
+      min-width: 0;
+      border-radius: clamp(6px, 1.5vw, 14px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 clamp(3px, 1vw, 8px) 0 var(--key-shadow), 0 6px 10px rgba(0,0,0,0.08);
+      cursor: pointer;
+      transition: transform 0.05s, box-shadow 0.05s, background-color 0.05s;
+      font-size: clamp(0.9rem, 2.5vw, 1.4rem);
+      padding: 0;
+      touch-action: none;
+    }
+
+    /* État Pressé */
+    .key:hover, .key.pressed {
+      transform: translateY(clamp(2px, 0.5vw, 6px));
+      box-shadow: 0 1px 0 var(--key-shadow), 0 2px 4px rgba(0,0,0,0.1);
+      background-color: var(--key-active);
+      color: #fff;
+    }
+
+    .key.space {
+      flex: 5;
+      background-color: #d7ccc8;
+    }
+
+    .key.space:hover, .key.space.pressed {
+      background-color: #bcaaa4;
+    }
+
+    .key.special {
+      background-color: #e0d5c1;
+      font-size: clamp(0.65rem, 1.8vw, 1rem);
+      flex: 1.5;
+    }
+
+    /* Particules */
+    .particle {
+      position: absolute;
+      pointer-events: none;
+      border-radius: 50%;
+      animation: floatUp 0.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+    }
+
+    @keyframes floatUp {
+      0% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(var(--dx), var(--dy)) scale(0.2);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <h2 class="title">✨ Keyboard Sound Studio ✨</h2>
+
+  <div class="audio-controls">
+    <label for="sound-preset">Style :</label>
+    <select id="sound-preset">
+      <option value="creamy" selected>Creamy (Roblox Soft)</option>
+      <option value="thock">Thocky (Marron Soft)</option>
+      <option value="bubble">Pop / Bubble</option>
+      <option value="clicky">Clicky (Aigu)</option>
+      <option value="custom">Custom (Ton fichier)</option>
+    </select>
+
+    <label class="custom-file-btn" for="audio-file" id="file-label" style="display: none;">📁 Importer .mp3</label>
+    <input type="file" id="audio-file" class="custom-file-input" accept="audio/*">
+  </div>
+
+  <div class="keyboard" id="keyboard">
+    <div class="row">
+      <div class="key" data-key="A">A</div>
+      <div class="key" data-key="Z">Z</div>
+      <div class="key" data-key="E">E</div>
+      <div class="key" data-key="R">R</div>
+      <div class="key" data-key="T">T</div>
+      <div class="key" data-key="Y">Y</div>
+      <div class="key" data-key="U">U</div>
+      <div class="key" data-key="I">I</div>
+      <div class="key" data-key="O">O</div>
+      <div class="key" data-key="P">P</div>
+    </div>
+    <div class="row">
+      <div class="key" data-key="Q">Q</div>
+      <div class="key" data-key="S">S</div>
+      <div class="key" data-key="D">D</div>
+      <div class="key" data-key="F">F</div>
+      <div class="key" data-key="G">G</div>
+      <div class="key" data-key="H">H</div>
+      <div class="key" data-key="J">J</div>
+      <div class="key" data-key="K">K</div>
+      <div class="key" data-key="L">L</div>
+      <div class="key" data-key="M">M</div>
+    </div>
+    <div class="row">
+      <div class="key special" data-key="SHIFT">SHIFT</div>
+      <div class="key" data-key="W">W</div>
+      <div class="key" data-key="X">X</div>
+      <div class="key" data-key="C">C</div>
+      <div class="key" data-key="V">V</div>
+      <div class="key" data-key="B">B</div>
+      <div class="key" data-key="N">N</div>
+      <div class="key special" data-key="ENTER">ENTER</div>
+    </div>
+    <div class="row">
+      <div class="key space" data-key=" "></div>
+    </div>
+  </div>
+
+  <script>
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let currentPreset = 'creamy';
+    let customAudioBuffer = null;
+
+    const presetSelect = document.getElementById('sound-preset');
+    const fileInput = document.getElementById('audio-file');
+    const fileLabel = document.getElementById('file-label');
+
+    presetSelect.addEventListener('change', (e) => {
+      currentPreset = e.target.value;
+      fileLabel.style.display = currentPreset === 'custom' ? 'inline-block' : 'none';
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(event) {
+          audioCtx.decodeAudioData(event.target.result, (buffer) => {
+            customAudioBuffer = buffer;
+            fileLabel.textContent = "✔ " + file.name.substring(0, 8) + "...";
+          });
+        };
+        reader.readAsArrayBuffer(file);
+      }
+    });
+
+    function playKeySound() {
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
+      const pitchOffset = (Math.random() - 0.5) * 35;
+
+      if (currentPreset === 'custom' && customAudioBuffer) {
+        const source = audioCtx.createBufferSource();
+        source.buffer = customAudioBuffer;
+        source.playbackRate.value = 0.97 + Math.random() * 0.06;
+        source.connect(audioCtx.destination);
+        source.start(0);
+        return;
+      }
+
+      if (currentPreset === 'creamy') {
+        createSynthSound(210 + pitchOffset, 70, 750, 0.06, 'triangle');
+      } else if (currentPreset === 'thock') {
+        createSynthSound(120 + pitchOffset, 35, 500, 0.09, 'sine');
+      } else if (currentPreset === 'bubble') {
+        createSynthSound(380 + pitchOffset, 180, 1400, 0.05, 'sine');
+      } else if (currentPreset === 'clicky') {
+        createSynthSound(850 + pitchOffset, 250, 3800, 0.03, 'square');
+      }
+    }
+
+    function createSynthSound(freqStart, freqEnd, filterCutoff, duration, type) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqStart, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(freqEnd, audioCtx.currentTime + duration);
+
+      gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = filterCutoff;
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function createParticles(element) {
+      const rect = element.getBoundingClientRect();
+      const colors = ['#d7ccc8', '#efebe9', '#bcaaa4', '#a1887f'];
+
+      for (let i = 0; i < 4; i++) {
+        const particle = document.createElement('div');
+        particle.classList.add('particle');
+        
+        const size = Math.random() * 6 + 4;
+        particle.style.width = `${size}px`;
+        particle.style.height = `${size}px`;
+        particle.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        
+        particle.style.left = `${rect.left + rect.width / 2}px`;
+        particle.style.top = `${rect.top + rect.height / 2}px`;
+
+        const dx = (Math.random() - 0.5) * 60 + 'px';
+        const dy = (Math.random() - 1) * 50 - 15 + 'px';
+        particle.style.setProperty('--dx', dx);
+        particle.style.setProperty('--dy', dy);
+
+        document.body.appendChild(particle);
+        setTimeout(() => particle.remove(), 800);
+      }
+    }
+
+    function triggerKeyEffect(keyElement) {
+      playKeySound();
+      createParticles(keyElement);
+    }
+
+    // Interactions : Souris, Hover & Touch Mobile
+    document.querySelectorAll('.key').forEach(key => {
+      // PC Hover / Clic
+      key.addEventListener('mouseenter', () => triggerKeyEffect(key));
+      key.addEventListener('mousedown', () => triggerKeyEffect(key));
+
+      // Mobile Touch (glisser le doigt ou taper)
+      key.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        key.classList.add('pressed');
+        triggerKeyEffect(key);
+      });
+
+      key.addEventListener('touchend', () => key.classList.remove('pressed'));
+    });
+
+    // Support glissé tactile (Touch Move sur mobile)
+    window.addEventListener('touchmove', (e) => {
+      const touch = e.touches[0];
+      const target = document.elementFromPoint(touch.clientX, touch.clientY);
+      if (target && target.classList.contains('key') && !target.classList.contains('pressed')) {
+        document.querySelectorAll('.key.pressed').forEach(k => k.classList.remove('pressed'));
+        target.classList.add('pressed');
+        triggerKeyEffect(target);
+      }
+    });
+
+    // Clavier Physique
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      const keyVal = e.key.toUpperCase();
+      let keyElement = keyVal === ' ' ? document.querySelector('.key.space') : document.querySelector(`.key[data-key="${keyVal}"]`);
+
+      if (keyElement) {
+        keyElement.classList.add('pressed');
+        triggerKeyEffect(keyElement);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const keyVal = e.key.toUpperCase();
+      let keyElement = keyVal === ' ' ? document.querySelector('.key.space') : document.querySelector(`.key[data-key="${keyVal}"]`);
+      if (keyElement) keyElement.classList.remove('pressed');
+    });
+  </script>
+</body>
+</html>
